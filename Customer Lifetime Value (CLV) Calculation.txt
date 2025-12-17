@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>7. Customer Lifetime Value (CLV) Calculation</title>
+    <style>
+        body { font-family: 'Arial', sans-serif; margin: 40px; background-color: #fff8f0; }
+        .container { max-width: 650px; margin: auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 8px 16px rgba(0,0,0,0.1); }
+        h1 { color: #cc6600; text-align: center; border-bottom: 3px solid #cc6600; padding-bottom: 10px; }
+        label { display: block; margin-top: 15px; font-weight: bold; color: #333; }
+        input[type="number"] { width: 100%; padding: 10px; margin-top: 5px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; }
+        button { background-color: #cc6600; color: white; padding: 15px 20px; border: none; border-radius: 6px; cursor: pointer; width: 100%; margin-top: 30px; font-size: 18px; font-weight: bold; }
+        button:hover { background-color: #a35200; }
+        #result_clv { margin-top: 30px; padding: 25px; border-radius: 8px; font-size: 1.1em; text-align: left; line-height: 1.6; border: 1px dashed #cc6600; }
+        .explanation { margin-top: 20px; border-top: 1px solid #eee; padding-top: 15px; font-size: 0.9em; color: #777; text-align: justify; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>7. Customer Lifetime Value (CLV) Calculation</h1>
+    
+    <p class="explanation">
+        <strong>Method Explanation:</strong> CLV measures the total net profit the institution expects to earn from a single student over the duration of their relationship. This simplified model uses the formula: CLV = (Average Annual Profit * Retention Rate / (1 + Discount Rate - Retention Rate)) + Alumni Value$. Understanding CLV dictates the maximum budget for Customer Acquisition Cost (CAC).
+    </p>
+
+    <label for="tuition_net">1. Average Annual Net Tuition Revenue ($):</label>
+    <input type="number" id="tuition_net" value="15000" min="1000" step="1000">
+    
+    <label for="retention_rate">2. Predicted Annual Retention Rate (0.0 - 1.0):</label>
+    <input type="number" id="retention_rate" value="0.75" min="0.0" max="1.0" step="0.01">
+
+    <label for="discount_rate">3. Discount Rate (0.0 - 1.0, e.g., 0.10 for 10%):</label>
+    <input type="number" id="discount_rate" value="0.10" min="0.0" max="1.0" step="0.01">
+
+    <label for="acquisition_cost">4. Customer Acquisition Cost (CAC) ($):</label>
+    <input type="number" id="acquisition_cost" value="4000" min="100" step="100">
+
+    <label for="alumni_contribution">5. Expected Alumni Contribution (Future Value, $):</label>
+    <input type="number" id="alumni_contribution" value="5000" min="0" step="100">
+
+    <button onclick="calculateCLV()">Calculate CLV</button>
+
+    <div id="result_clv">
+        Enter financial and retention data to calculate CLV.
+    </div>
+</div>
+
+<script>
+// --- Customer Lifetime Value (CLV) Calculation in JavaScript ---
+
+function calculateCLV() {
+    // 1. Collect Data
+    const tuitionNet = parseFloat(document.getElementById('tuition_net').value);
+    const retentionRate = parseFloat(document.getElementById('retention_rate').value);
+    const discountRate = parseFloat(document.getElementById('discount_rate').value);
+    const acquisitionCost = parseFloat(document.getElementById('acquisition_cost').value);
+    const alumniContribution = parseFloat(document.getElementById('alumni_contribution').value);
+
+    // 2. Core CLV Formula: CLV = (P * R / (1 + D - R))
+    // P = Average Annual Profit (using Net Tuition as proxy for simplicity)
+    // R = Retention Rate
+    // D = Discount Rate
+    const churnRate = 1.0 - retentionRate;
+
+    // Check for negative denominator (should not happen if retention is positive and less than 1)
+    const denominator = 1 + discountRate - retentionRate;
+    
+    if (denominator <= 0) {
+        document.getElementById('result_clv').innerHTML = "Error: Retention Rate or Discount Rate values are invalid for this formula.";
+        return;
+    }
+
+    // Profit Stream Value (P*R / (1+D-R))
+    const profitStreamValue = (tuitionNet * retentionRate) / denominator;
+
+    // Total CLV (including initial costs and alumni value)
+    const totalCLV = (profitStreamValue + alumniContribution) - acquisitionCost;
+    const clvNoAlumni = profitStreamValue - acquisitionCost;
+
+    // 3. Output and Detailed Interpretation
+    const resultDiv = document.getElementById('result_clv');
+    
+    let message = `<h2>CLV FINANCIAL REPORT</h2>`;
+    
+    message += `<p><strong>Annual Profit Stream Value:</strong> $${profitStreamValue.toFixed(0)}</p>`;
+    message += `<p><strong>Net CLV (Including Alumni Value):</strong> <strong style="color: ${totalCLV > 0 ? 'green' : 'red'};">$${totalCLV.toFixed(0)}</strong></p>`;
+    message += `<p><strong>CLV without Alumni Value:</strong> $${clvNoAlumni.toFixed(0)}</p>`;
+    message += `<p><strong>Target CAC (Max Spend):</strong> $${(totalCLV * 0.3).toFixed(0)} (Recommended to spend < 30% of CLV)</p>`;
+
+    message += `<h3>STRATEGIC CONCLUSION</h3>`;
+    
+    if (totalCLV > acquisitionCost * 3) {
+        message += `<p><strong>HIGH ROI:</strong> The CLV is highly positive and significantly exceeds the Customer Acquisition Cost (CAC). **Recommendation:** The institution can safely increase marketing investment to acquire more students with this profile, focusing on scaling successful channels.</p>`;
+    } else if (totalCLV > 0 && totalCLV <= acquisitionCost * 3) {
+        message += `<p><strong>MEDIUM ROI:</strong> The CLV is positive, but the margin is tight. **Recommendation:** Prioritize retention strategies (to increase $R$) and alumni engagement efforts (to increase Alumni Value) to boost the overall CLV. Re-evaluate CAC efficiency.</p>`;
+    } else {
+        message += `<p><strong>NEGATIVE ROI:</strong> The current CLV does not cover the CAC. This student segment is unprofitable. **Recommendation:** **Immediate Action:** Redesign the acquisition strategy to target higher retention profiles, or drastically lower the CAC to make this segment viable.</p>`;
+    }
+    
+    resultDiv.innerHTML = message;
+}
+</script>
+
+</body>
+</html>
